@@ -32,7 +32,10 @@ async function initApp() {
   
   // Register service worker (PWA install)
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js').catch((e) => {
+      console.error('Service worker registration failed:', e);
+      showToast(`Offline/install mode unavailable: service worker failed to register (${e.message || e}). The app still works online.`, 'error', 8000);
+    });
   }
   
   // Show install banner if applicable
@@ -470,7 +473,11 @@ async function printPDF() {
     // Update state with current form values first
     syncFormToState();
     await generatePDF(currentState);
-    showToast('PDF downloaded!', 'success');
+    if (pdfWarnings.length) {
+      showToast('PDF downloaded with problems: ' + pdfWarnings.join(' '), 'error', 10000);
+    } else {
+      showToast('PDF downloaded!', 'success');
+    }
   } catch (e) {
     console.error(e);
     showToast('PDF generation failed: ' + e.message, 'error');
@@ -501,7 +508,11 @@ async function emailPDF() {
     // Try mailto (attachment won't work, but opens the email)
     window.location.href = `mailto:${client.email || ''}?subject=${subject}&body=${body}`;
     
-    showToast('Email client opened. Note: Attach PDF manually to email.', 'info', 5000);
+    if (pdfWarnings.length) {
+      showToast('Email client opened. Attach the PDF manually. PDF has problems: ' + pdfWarnings.join(' '), 'error', 10000);
+    } else {
+      showToast('Email client opened. Note: Attach PDF manually to email.', 'info', 5000);
+    }
   } catch (e) {
     console.error(e);
     showToast('PDF generation failed: ' + e.message, 'error');

@@ -7,6 +7,10 @@
 // We'll load jsPDF from CDN dynamically
 let jsPDF = null;
 
+// Problems that did not stop the PDF but changed it (e.g. logo left out).
+// Reset on each generatePDF call; app.js shows them to the user.
+let pdfWarnings = [];
+
 async function loadJsPDF() {
   if (jsPDF) return jsPDF;
   return new Promise((resolve, reject) => {
@@ -25,6 +29,7 @@ async function loadJsPDF() {
  * Generate PDF from current invoice/quote state
  */
 async function generatePDF(state) {
+  pdfWarnings = [];
   await loadJsPDF();
   
   const doc = new jsPDF({
@@ -66,7 +71,8 @@ async function generatePDF(state) {
     try {
       doc.addImage(state.business.logo, 'JPEG', margin, y, 25, 25);
     } catch (e) {
-      // Logo failed, skip
+      console.error('Logo could not be added to the PDF:', e);
+      pdfWarnings.push(`Logo left out of the PDF: ${e.message || e}. Fix: re-upload the logo as a JPEG in your business settings.`);
     }
     y += 5;
   } else if (state.business.name) {
